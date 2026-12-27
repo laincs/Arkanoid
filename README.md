@@ -1,56 +1,44 @@
 # Pelota Ladrillo Rompe
 
-Welcome to "Pelota Ladrillo Rompe"! This is an Arkanoid-style game developed in Pyxel and Python.
+Juego arcade de romper ladrillos hecho con Python y Pyxel. Incluye 12 niveles, ladrillos resistentes e irrompibles, puntuacion, vidas, pausa, power-ups, obstaculos, enemigos y efectos visuales.
 
-## Game Description
-"Pelota Ladrillo Rompe" is an exciting game where you control a paddle to bounce a ball and break all the bricks on the screen. Showcase your skills and complete all the levels!
+## Requisitos
 
-## Screenshots
+- Python 3.10 o posterior
+- Pyxel (`pip install -r requirements.txt`)
 
-<p float="left">
-  <img src="https://raw.github.com/laincs/Arkanoid/main/screenshots/Title.png" alt="Title Screenshot" width="300"/>
-  <img src="https://raw.github.com/laincs/Arkanoid/main/screenshots/game.png" alt="Game Screenshot" width="300"/>
-</p>
+## Instalacion y ejecucion
 
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python main.py
+```
 
-## Requirements
-- Python 3.x
-- Pyxel
+Tambien puedes iniciar el juego con `python -m arkanoid`.
 
-## Installation Instructions
-1. Clone this repository to your local machine:
+## Controles
 
-    ```bash
-    git clone https://https://github.com/laincs/Arkanoid.git
-    ```
+- Flechas izquierda/derecha o `A`/`D`: mover la paleta.
+- `Espacio` o `W`: lanzar la pelota.
+- `P` o `Esc`: pausar o continuar.
+- En la pantalla final, `Espacio` reinicia y `Esc` vuelve al menu.
 
-2. Enter the game directory:
+## Elementos del juego
 
-    ```bash
-    cd Arkanoid
-    ```
+- Power-ups: paleta grande, multibola y pelota lenta; algunos ladrillos los sueltan.
+- Ladrillos especiales: explosivos (`!`), de puntos extra (`$`) y de power-up (`?`).
+- Desde los niveles avanzados aparecen barreras moviles y enemigos que rebotan la pelota.
+- La pelota deja una estela y los impactos muestran particulas y puntos flotantes.
 
-3. Install the dependencies:
+## Pruebas
 
-    ```bash
-    pip install -r requirements.txt
-    ```
+Ejecuta `python -m unittest discover -s tests` desde la carpeta del proyecto.
 
-## Running the Game
-1. Run the game with the following command:
+## Estructura
 
-    ```bash
-    pyxel run
-    ```
-
-2. Enjoy the game and break all the bricks.
-
-## Controls
-- Left/Right Arrows: Move the paddle left/right.
-- W/A/S/D: An alternative option for paddle movement.
-- Space Bar: Start the game and throw the game ball.
-
-## Contributing
-Feel free to contribute to the development of the game! You can open issues or send pull requests with improvements.
-
-Have fun playing "Brick-Breaker Ball"!
+- `arkanoid/`: configuracion, niveles, reglas, escenas y aplicacion.
+- `assets/original.pyxres`: recurso original archivado; el juego actual dibuja con primitivas de Pyxel y no necesita cargarlo.
+- `screenshots/`: capturas del proyecto.
+- `tests/`: pruebas de reglas, niveles y progresion.

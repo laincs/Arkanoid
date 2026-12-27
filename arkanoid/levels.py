@@ -45,7 +45,7 @@ LEVELS = (
         "hhhhhhhhhhhhh",
     ),
     (
-        " pop popopo p",
+        " qop popopo p",
         "p           p",
         " popo popopo ",
         "          p  ",
@@ -61,7 +61,7 @@ LEVELS = (
         "b           b",
     ),
     (
-        " i iii iii  i",
+        " t iii iii  i",
         "i   ii   ii  ",
         " i  iii iii  i",
         "ii  ii ii  ii",
@@ -77,7 +77,7 @@ LEVELS = (
         " p p p p p p p",
     ),
     (
-        "r r b b r r b",
+        "t r b b q r b",
         " r r r r r r ",
         "b b b b b b b",
         " g g r r g g ",
@@ -102,5 +102,34 @@ LEVELS = (
         "qkkkkkkkkkkkt",
         "kkkkukkkkkkkk",
         "nnnnnnnnnnnnn",
+    ),
+    (
+        "q   b   t   b   q",
+        "  b b b b b b b  ",
+        "u   u   u   u   u",
+        "  b b b b b b b  ",
+        "q   b   t   b   q",
+    ),
+    (
+        "nnnnnnnnnnnnnnn",
+        "n q   t   q   n",
+        "n   uuuuuuu   n",
+        "n q   t   q   n",
+        "nnnnnnnnnnnnnnn",
+    ),
+    (
+        "j j j j j j j j",
+        " q q q q q q q ",
+        " b b b b b b b ",
+        "t t t t t t t t",
+        " u u u u u u u ",
+        "ppppppppppppppp",
+    ),
+    (
+        "jjjnnnqnnnjjj",
+        "jjjuuunnnujjj",
+        "qqqtttttqqq",
+        "nnnnnnnnnnnnn",
+        "ppppppppppppp",
     ),
 )

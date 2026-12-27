@@ -22,6 +22,13 @@ from arkanoid.levels import LEVELS
 
 
 class GameSessionTests(unittest.TestCase):
+    def test_sixteen_varied_levels_include_special_bricks_before_the_final_phase(self):
+        self.assertEqual(len(LEVELS), 16)
+        self.assertTrue(any(
+            any(code in row for row in level for code in "qtu")
+            for level in LEVELS[5:-1]
+        ))
+
     def test_every_level_uses_supported_colors_and_fits_the_playfield(self):
         used_codes = {
             code
@@ -163,6 +170,56 @@ class GameSessionTests(unittest.TestCase):
         self.assertAlmostEqual(math.hypot(ball.velocity_x, ball.velocity_y), original_speed)
         self.assertEqual(session.speed_multiplier, 1)
 
+    def test_extra_life_powerup_increases_lives_without_exceeding_limit(self):
+        session = GameSession()
+
+        session._collect_powerup(PowerUp("life", 0, 0))
+        self.assertEqual(session.lives, 4)
+
+        session.lives = 5
+        session._collect_powerup(PowerUp("life", 0, 0))
+        self.assertEqual(session.lives, 5)
+        self.assertEqual(session.score, 100)
+
+    def test_laser_powerup_fires_and_breaks_a_brick(self):
+        session = GameSession()
+        session.blocks = [Block(116, 100, "b")]
+        session._collect_powerup(PowerUp("laser", 0, 0))
+
+        session.update(fire=True)
+        for _ in range(25):
+            session.update()
+
+        self.assertEqual(session.score, 100)
+        self.assertEqual(session.level_index, 1)
+        self.assertEqual(session.power_timers["laser"], POWERUP_DURATION - 26)
+
+    def test_shield_catches_a_falling_ball_once(self):
+        session = GameSession()
+        session.shield_charges = 1
+        ball = Ball(session.player)
+        ball.attached = False
+        ball.x = 120
+        ball.y = HEIGHT + 1
+        ball.velocity_y = 2
+        session.balls = [ball]
+
+        session.update()
+
+        self.assertEqual(session.lives, 3)
+        self.assertEqual(session.shield_charges, 0)
+        self.assertEqual(len(session.balls), 1)
+        self.assertLess(ball.velocity_y, 0)
+
+    def test_shield_powerup_stacks_up_to_two_charges(self):
+        session = GameSession()
+
+        session._collect_powerup(PowerUp("shield", 0, 0))
+        session._collect_powerup(PowerUp("shield", 0, 0))
+        session._collect_powerup(PowerUp("shield", 0, 0))
+
+        self.assertEqual(session.shield_charges, 2)
+
     def test_obstacles_and_enemies_are_introduced_in_later_levels(self):
         session = GameSession()
         session.level_index = 2
@@ -176,6 +233,7 @@ class GameSessionTests(unittest.TestCase):
 
     def test_moving_obstacle_bounces_the_ball(self):
         session = GameSession()
+        session.blocks = []
         obstacle = Obstacle(100, 100)
         session.obstacles = [obstacle]
         ball = Ball(session.player)

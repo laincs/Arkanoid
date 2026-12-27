@@ -1,19 +1,26 @@
 import pyxel
 
-from .config import HEIGHT, WIDTH
+from .config import HEIGHT, PLAY_TOP, WIDTH
 from .gameplay import GameSession
 from .hud import draw_hud
-
-
-def _centered_text(text, y, color=7):
-    pyxel.text((WIDTH - len(text) * 4) // 2, y, text, color)
+from .levels import LEVELS
+from .ui import (
+    Starfield,
+    draw_backdrop,
+    draw_centered,
+    draw_panel,
+    draw_playfield,
+)
 
 
 class StartScene:
-    def __init__(self, on_start):
+    def __init__(self, on_start, best_score=0):
         self.on_start = on_start
+        self.best_score = best_score
+        self.starfield = Starfield()
 
     def update(self):
+        self.starfield.update()
         if (
             pyxel.btnp(pyxel.KEY_SPACE)
             or pyxel.btnp(pyxel.KEY_RETURN)
@@ -22,11 +29,26 @@ class StartScene:
             self.on_start()
 
     def draw(self):
-        _centered_text("PELOTA LADRILLO ROMPE", HEIGHT // 2 - 30, 7)
-        _centered_text("Rompe todos los ladrillos", HEIGHT // 2 - 16, 9)
-        _centered_text("ESPACIO para empezar", HEIGHT // 2 + 28, 10)
-        _centered_text("Flechas o A/D para mover", HEIGHT // 2 + 42, 7)
-        _centered_text("P o ESC para pausar", HEIGHT // 2 + 56, 7)
+        draw_backdrop(self.starfield)
+        draw_panel(20, 30, 216, 173, 12)
+        draw_centered("PELOTA LADRILLO", 42, 7)
+        draw_centered("ROMPE", 54, 10)
+
+        brick_colors = (8, 10, 11, 12, 14, 15)
+        for index, color in enumerate(brick_colors):
+            x = 43 + index * 28
+            pyxel.rect(x, 71, 22, 8, color)
+            pyxel.line(x, 71, x + 21, 71, 7)
+
+        draw_centered(f"{len(LEVELS)} FASES - BONUS Y ENEMIGOS", 86, 7)
+        draw_centered(f"RECORD: {self.best_score:06d}", 99, 10)
+        draw_panel(58, 111, 140, 20, 10)
+        draw_centered("ESPACIO - JUGAR", 118, 10)
+        draw_centered("MOVER: FLECHAS / A-D", 141, 7)
+        draw_centered("LANZAR: ESPACIO / W", 153, 7)
+        draw_centered("ATRAPA BONUS PARA MEJORAS", 165, 12)
+        draw_centered("PODER LASER: MANTEN X", 177, 10)
+        draw_centered("P / ESC: PAUSA", 213, 5)
 
 
 class GameScene:
@@ -34,8 +56,10 @@ class GameScene:
         self.session = GameSession()
         self.on_finish = on_finish
         self.paused = False
+        self.starfield = Starfield()
 
     def update(self):
+        self.starfield.update()
         if pyxel.btnp(pyxel.KEY_P) or pyxel.btnp(pyxel.KEY_ESCAPE):
             self.paused = not self.paused
             return
@@ -46,26 +70,22 @@ class GameScene:
             left=pyxel.btn(pyxel.KEY_LEFT) or pyxel.btn(pyxel.KEY_A),
             right=pyxel.btn(pyxel.KEY_RIGHT) or pyxel.btn(pyxel.KEY_D),
             launch=pyxel.btnp(pyxel.KEY_SPACE) or pyxel.btnp(pyxel.KEY_W),
+            fire=pyxel.btn(pyxel.KEY_X),
         )
         if self.session.status != "playing":
             self.on_finish(self.session.status, self.session.score)
 
     def draw(self):
         pyxel.cls(0)
-        offset = self.session.background_offset
-        for x in range(-1, WIDTH // 20 + 1):
-            for y in range(-1, HEIGHT // 20 + 1):
-                pyxel.circ(
-                    round(x * 20 + offset),
-                    round(y * 20 + offset),
-                    10,
-                    1,
-                )
-
-        pyxel.rect(0, 0, WIDTH, 11, 0)
-        pyxel.rect(0, 0, 3, HEIGHT, 0)
-        pyxel.rect(WIDTH - 3, 0, 3, HEIGHT, 0)
-        draw_hud(self.session.lives, self.session.score, self.session.level_number)
+        draw_playfield(self.starfield)
+        self._draw_frame()
+        draw_hud(
+            self.session.lives,
+            self.session.score,
+            self.session.level_number,
+            self.session.power_timers,
+            self.session.shield_charges,
+        )
 
         for block in self.session.blocks:
             block.draw()
@@ -75,7 +95,10 @@ class GameScene:
             enemy.draw()
         for powerup in self.session.powerups:
             powerup.draw()
-        self.session.player.draw()
+
+        self.session.player.draw(bool(self.session.power_timers["laser"]))
+        for laser in self.session.lasers:
+            laser.draw()
         for ball in self.session.balls:
             ball.draw()
         for particle in self.session.particles:
@@ -83,35 +106,39 @@ class GameScene:
         for popup in self.session.score_popups:
             popup.draw()
 
-        if self.session.power_timers["wide"]:
-            pyxel.text(8, 13, "PAL +", 11)
-        if self.session.power_timers["slow"]:
-            pyxel.text(32, 13, "LENTO", 14)
-
-        self._draw_frame()
+        if self.session.shield_charges:
+            pyxel.line(4, HEIGHT - 4, WIDTH - 4, HEIGHT - 4, 12)
         if self.paused:
-            pyxel.rect(52, 104, 152, 32, 0)
-            _centered_text("PAUSA", 110, 10)
-            _centered_text("P o ESC para continuar", 122, 7)
+            self._draw_pause_overlay()
 
     @staticmethod
     def _draw_frame():
-        pyxel.line(0, 8, WIDTH, 8, 7)
-        pyxel.line(0, 10, WIDTH, 10, 7)
-        pyxel.line(0, 8, 0, HEIGHT, 7)
-        pyxel.line(2, 8, 2, HEIGHT, 7)
-        pyxel.line(WIDTH - 1, 8, WIDTH - 1, HEIGHT, 7)
-        pyxel.line(WIDTH - 3, 8, WIDTH - 3, HEIGHT, 7)
+        pyxel.line(0, PLAY_TOP - 3, WIDTH, PLAY_TOP - 3, 5)
+        pyxel.line(0, PLAY_TOP - 1, WIDTH, PLAY_TOP - 1, 12)
+        pyxel.line(2, PLAY_TOP - 1, 2, HEIGHT - 1, 5)
+        pyxel.line(WIDTH - 3, PLAY_TOP - 1, WIDTH - 3, HEIGHT - 1, 5)
+        pyxel.line(0, HEIGHT - 2, WIDTH, HEIGHT - 2, 5)
+
+    @staticmethod
+    def _draw_pause_overlay():
+        draw_panel(40, 94, 176, 54, 10)
+        draw_centered("PAUSA", 106, 10)
+        draw_centered("P / ESC PARA SEGUIR", 121, 7)
+        draw_centered("X DISPARA CON EL POWER-UP", 134, 5)
 
 
 class EndScene:
-    def __init__(self, result, score, on_restart, on_menu):
+    def __init__(self, result, score, best_score, new_record, on_restart, on_menu):
         self.result = result
         self.score = score
+        self.best_score = best_score
+        self.new_record = new_record
         self.on_restart = on_restart
         self.on_menu = on_menu
+        self.starfield = Starfield()
 
     def update(self):
+        self.starfield.update()
         if pyxel.btnp(pyxel.KEY_ESCAPE):
             self.on_menu()
         elif (
@@ -122,8 +149,15 @@ class EndScene:
             self.on_restart()
 
     def draw(self):
-        title = "GANASTE" if self.result == "victory" else "FIN DEL JUEGO"
-        _centered_text(title, HEIGHT // 2 - 24, 10 if self.result == "victory" else 8)
-        _centered_text(f"Puntuacion: {self.score}", HEIGHT // 2, 7)
-        _centered_text("ESPACIO para volver a jugar", HEIGHT // 2 + 24, 9)
-        _centered_text("ESC para volver al menu", HEIGHT // 2 + 38, 7)
+        draw_backdrop(self.starfield)
+        accent = 10 if self.result == "victory" else 8
+        draw_panel(30, 55, 196, 126, accent)
+        title = "VICTORIA" if self.result == "victory" else "FIN DEL JUEGO"
+        draw_centered(title, 68, accent)
+        draw_centered("PUNTUACION FINAL", 90, 5)
+        draw_centered(f"{self.score:06d}", 103, 7)
+        record_label = "NUEVO RECORD" if self.new_record else f"RECORD: {self.best_score:06d}"
+        draw_centered(record_label, 122, 10)
+        draw_panel(50, 141, 156, 20, 12)
+        draw_centered("ESPACIO - REINTENTAR", 148, 12)
+        draw_centered("ESC - MENU PRINCIPAL", 191, 7)
